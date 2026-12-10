@@ -1,0 +1,51 @@
+texts_small_alphabet.txt: n=1000000, m=26, pattern='dccddccgccddbbacaabceaacad', matches=1
+  naive_search: comparisons=1166051, median=0.235676 s
+  kmp_search: comparisons=1142380, median=0.122315 s
+  rabin_karp_search: comparisons=26, median=0.398429 s
+  boyer_moore_search: comparisons=107361, median=0.048235 s
+texts_small_alphabet.txt: n=1000000, m=19, pattern='dceddgfaageaeaadabg', matches=1
+  naive_search: comparisons=1166160, median=0.225381 s
+  kmp_search: comparisons=1142363, median=0.125615 s
+  rabin_karp_search: comparisons=19, median=0.387213 s
+  boyer_moore_search: comparisons=155248, median=0.083372 s
+texts_small_alphabet.txt: n=1000000, m=29, pattern='fdcdgggcebddaegggabecbeacacec', matches=1
+  naive_search: comparisons=1166820, median=0.236906 s
+  kmp_search: comparisons=1143107, median=0.125581 s
+  rabin_karp_search: comparisons=29, median=0.403794 s
+  boyer_moore_search: comparisons=104954, median=0.047472 s
+texts_small_alphabet.txt: n=1000000, m=15, pattern='fabebbdfbedbgge', matches=1
+  naive_search: comparisons=1167075, median=0.230962 s
+  kmp_search: comparisons=1143106, median=0.120147 s
+  rabin_karp_search: comparisons=15, median=0.390694 s
+  boyer_moore_search: comparisons=158299, median=0.073494 s
+texts_small_alphabet.txt: n=1000000, m=30, pattern='ccebagaafbadcgfgfcdfeabbegbgde', matches=1
+  naive_search: comparisons=1166434, median=0.272200 s
+  kmp_search: comparisons=1139834, median=0.121825 s
+  rabin_karp_search: comparisons=30, median=0.396854 s
+  boyer_moore_search: comparisons=169691, median=0.076204 s
+texts_natural.txt: n=1000002, m=18, pattern='o nuba vuroveva ke', matches=1
+  naive_search: comparisons=1114873, median=0.229464 s
+  kmp_search: comparisons=1087151, median=0.115701 s
+  rabin_karp_search: comparisons=18, median=0.392735 s
+  boyer_moore_search: comparisons=112312, median=0.058179 s
+texts_natural.txt: n=1000002, m=30, pattern='u nukine voni lalivakise sulir', matches=1
+  naive_search: comparisons=1115087, median=0.223551 s
+  kmp_search: comparisons=1087413, median=0.112721 s
+  rabin_karp_search: comparisons=30, median=0.400326 s
+  boyer_moore_search: comparisons=72713, median=0.040098 s
+texts_natural.txt: n=1000002, m=27, pattern='le pupe lonebaka kibudipinu', matches=1
+  naive_search: comparisons=1050236, median=0.216540 s
+  kmp_search: comparisons=1039714, median=0.106746 s
+  rabin_karp_search: comparisons=27, median=0.384579 s
+  boyer_moore_search: comparisons=76219, median=0.036760 s
+texts_natural.txt: n=1000002, m=12, pattern='e robidasa v', matches=1
+  naive_search: comparisons=1114681, median=0.233446 s
+  kmp_search: comparisons=1087202, median=0.120207 s
+  rabin_karp_search: comparisons=12, median=0.399066 s
+  boyer_moore_search: comparisons=127980, median=0.062512 s
+texts_natural.txt: n=1000002, m=29, pattern='usuni rosasu mimuvitovu pebev', matches=1
+  naive_search: comparisons=1094344, median=0.246765 s
+  kmp_search: comparisons=1087387, median=0.114062 s
+  rabin_karp_search: comparisons=29, median=0.393769 s
+  boyer_moore_search: comparisons=81257, median=0.039325 s
+OK: 32193 exhaustive pairs, Unicode, forced collision, comparison counters
