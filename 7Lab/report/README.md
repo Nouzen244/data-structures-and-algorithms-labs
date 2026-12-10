@@ -76,6 +76,79 @@ Python 3.12.0, Windows, Intel Core i7-7700. После прогрева — пя
 
 Рабин–Карп сверяет символы только при совпавших хешах. Для длины 4 на малом алфавите 6 309 реальных совпадений дают 25 236 сравнений. При длине 16 их всего 176, но хеш пересчитывается на каждом сдвиге. Для одного шаблона такая реализация уступила по времени во всех сериях. Скользящие хеши уместны при поиске многих равнодлинных шаблонов за проход или при редких хеш-совпадениях и дешёвой арифметике.
 
+## Фрагменты реализации
+
+Полный листинг — в [стартовом файле с заполненными TODO](../lab07-substring-search-starter.py).
+
+### Наивный поиск
+
+Внешний цикл сдвигает шаблон на одну позицию, поэтому учитываются и перекрывающиеся вхождения.
+
+~~~python
+    for start in range(len(text) - len(pattern) + 1):
+        for i, char in enumerate(pattern):
+            comparisons += 1
+            if text[start + i] != char:
+                break
+        else:
+            occurrences.append(start)
+~~~
+
+### КМП
+
+Переходы по π сокращают длину текущего совпадения. После полного совпадения поиск продолжает работу с π[m−1], сохраняя перекрытия.
+
+~~~python
+    for i, char in enumerate(text):
+        while True:
+            comparisons += 1
+            if char == pattern[matched]:
+                matched += 1
+                if matched == len(pattern):
+                    occurrences.append(i - matched + 1)
+                    matched = pi[matched - 1]
+                break
+            if matched == 0:
+                break
+            matched = pi[matched - 1]
+~~~
+
+### Рабин–Карп
+
+Равенство хешей запускает посимвольную сверку. Затем хеш обновляется удалением старшего символа и добавлением нового.
+
+~~~python
+        if window_hash == pattern_hash:
+            for i, char in enumerate(pattern):
+                comparisons += 1
+                if text[start + i] != char:
+                    break
+            else:
+                occurrences.append(start)
+        if start + m < len(text):
+            window_hash = (
+                (window_hash - ord(text[start]) * high_power) * base
+                + ord(text[start + m])
+            ) % mod
+~~~
+
+### Бойер–Мур
+
+При несовпадении применяется максимум двух эвристик и единицы. После полного совпадения таблица суффиксов задаёт сдвиг с учётом границы шаблона.
+
+~~~python
+    while start <= len(text) - m:
+        for j in range(m - 1, -1, -1):
+            char = text[start + j]
+            comparisons += 1
+            if pattern[j] != char:
+                start += max(1, j - last.get(char, -1), suffix_shift[j + 1])
+                break
+        else:
+            occurrences.append(start)
+            start += suffix_shift[0]
+~~~
+
 ## Воспроизведение
 
 Из корня репозитория:
