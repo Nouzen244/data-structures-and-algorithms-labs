@@ -1,12 +1,11 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """ДЗ 2. Эксперимент: высота BST и деградация операций.
 
-Каркас взят из стартовой заготовки КИМ-02 (Cases); заполнены только TODO
+Использована стартовая заготовка КИМ-02
 в соответствии с методикой эксперимента и верификации (docs/ai-verification.md).
 
 Запуск: python dz02_bst_height.py --variant 17
 """
+
 from __future__ import annotations
 
 import argparse
@@ -79,8 +78,7 @@ def tree_height(root: Node | None) -> int:
     stack: list[tuple[Node, int]] = [(root, 0)]
     while stack:
         node, depth = stack.pop()
-        if depth > max_depth:
-            max_depth = depth
+        max_depth = max(max_depth, depth)
         if node.left is not None:
             stack.append((node.left, depth + 1))
         if node.right is not None:
@@ -154,12 +152,12 @@ def self_check() -> None:
     assert tree_height(None) == -1
     assert avg_depth(None) == 0.0
     single = build_bst([42])
-    assert tree_height(single) == 0
+    assert tree_height(single) == 0 and avg_depth(single) == 0.0
     assert count_nodes(single) == 1
 
     # Типовой случай: [2, 1, 3] — идеально сбалансированное дерево из 3 узлов
     small = build_bst([2, 1, 3])
-    assert tree_height(small) == 1
+    assert tree_height(small) == 1 and avg_depth(small) == 2 / 3
     assert sum_depths(small) == 2  # 0 (корень) + 1 + 1
 
     # Вырожденный случай: упорядоченные ключи 1..n дают "список"
@@ -190,7 +188,7 @@ SEARCH_QUERIES = 300
 
 def random_keys(n: int, rng: random.Random) -> list[int]:
     """n уникальных случайных ключей (детерминированно по seed варианта)."""
-    return rng.sample(range(10 * n), n)
+    return rng.sample(range(1, n + 1), n)
 
 
 def ordered_keys(n: int) -> list[int]:
@@ -216,9 +214,12 @@ def bench_search(root: Node | None, queries: list[int]) -> float:
     return statistics.median(times)
 
 
-def save_plots(rows: list[tuple[int, int, float, int, float, float, float]], out_dir: Path) -> None:
+def save_plots(
+    rows: list[tuple[int, int, float, int, float, float, float]], out_dir: Path
+) -> None:
     """Строит графики высоты h(n), средней глубины d(n) и времени поиска."""
     import matplotlib
+
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
@@ -231,12 +232,14 @@ def save_plots(rows: list[tuple[int, int, float, int, float, float, float]], out
     t_rand = [r[5] for r in rows]
     t_ord = [r[6] for r in rows]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.8))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4.7))
 
     ax1.loglog(ns, h_rand, "o-", label="h(n) случайный поток")
     ax1.loglog(ns, h_ord, "s-", label="h(n) упорядоченный поток")
     ax1.loglog(ns, [math.log2(n) for n in ns], "--", label="log₂(n)")
-    ax1.loglog(ns, [1.44 * math.log2(n) for n in ns], ":", label="1,44·log₂(n) (граница AVL)")
+    ax1.loglog(
+        ns, [1.44 * math.log2(n) for n in ns], ":", label="1,44·log₂(n) (граница AVL)"
+    )
     ax1.loglog(ns, ns, "-.", label="n")
     ax1.set_title("Высота BST h(n) (log-log)")
     ax1.set_xlabel("Число узлов n")
@@ -248,6 +251,7 @@ def save_plots(rows: list[tuple[int, int, float, int, float, float, float]], out
     ax2.loglog(ns, d_ord, "s-", label="d(n) упорядоченный поток")
     ax2.loglog(ns, [math.log2(n) for n in ns], "--", label="log₂(n)")
     ax2.loglog(ns, [(n - 1) / 2 for n in ns], "-.", label="(n − 1) / 2")
+    ax2.loglog(ns, ns, ":", label="n")
     ax2.set_title("Средняя глубина узла d(n) (log-log)")
     ax2.set_xlabel("Число узлов n")
     ax2.set_ylabel("Средняя глубина d")
@@ -258,7 +262,7 @@ def save_plots(rows: list[tuple[int, int, float, int, float, float, float]], out
     fig.savefig(out_dir / "dz02_bst_height.png", dpi=150)
     plt.close(fig)
 
-    fig2, ax = plt.subplots(figsize=(6.5, 4.5))
+    fig2, ax = plt.subplots(figsize=(7.8, 3.9))
     ax.loglog(ns, t_rand, "o-", label=f"случайное BST ({SEARCH_QUERIES} поисков)")
     ax.loglog(ns, t_ord, "s-", label=f"вырожденное BST ({SEARCH_QUERIES} поисков)")
     ax.set_title("Время поиска в случайном и вырожденном BST (log-log)")
@@ -287,20 +291,19 @@ def run_experiment(seed: int, out_dir: Path | None = None) -> None:
         root_rand = build_bst(r_keys)
         root_ord = build_bst(o_keys)
 
-        # Одинаковые по структуре запросы: половина присутствующих, половина отсутствующих
-        q_rand = [r_keys[rng.randrange(n)] for _ in range(SEARCH_QUERIES // 2)] + [
-            rng.randint(0, 10 * n) for _ in range(SEARCH_QUERIES // 2)
-        ]
-        q_ord = [o_keys[rng.randrange(n)] for _ in range(SEARCH_QUERIES // 2)] + [
-            rng.randint(1, 2 * n) for _ in range(SEARCH_QUERIES // 2)
-        ]
+        # Для обоих деревьев одни и те же 150 попаданий и 150 промахов.
+        queries = [rng.randint(1, n) for _ in range(SEARCH_QUERIES // 2)]
+        queries.extend(rng.randint(n + 1, 2 * n) for _ in range(SEARCH_QUERIES // 2))
+        rng.shuffle(queries)
+        assert inorder_keys(root_rand) == inorder_keys(root_ord) == o_keys
 
         hr = tree_height(root_rand)
         dr = avg_depth(root_rand)
         ho = tree_height(root_ord)
         do = avg_depth(root_ord)
-        tr = bench_search(root_rand, q_rand)
-        to = bench_search(root_ord, q_ord)
+        assert ho == n - 1 and do == (n - 1) / 2
+        tr = bench_search(root_rand, queries)
+        to = bench_search(root_ord, queries)
         rows.append((n, hr, dr, ho, do, tr, to))
         print(
             f"{n:>7} {hr:>8} {dr:>8.1f} {ho:>8} {do:>8.1f} "
@@ -314,7 +317,9 @@ def run_experiment(seed: int, out_dir: Path | None = None) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--variant", type=int, required=True, help="номер варианта")
-    ap.add_argument("--out", type=Path, default=Path("report"), help="каталог для графиков")
+    ap.add_argument(
+        "--out", type=Path, default=Path("report"), help="каталог для графиков"
+    )
     args = ap.parse_args()
     seed = 30 + args.variant
     random.seed(seed)

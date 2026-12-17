@@ -1,1 +1,1 @@
-OK: 500 window and signature oracle comparisons, half-open boundaries, duplicate timestamps and hash bucket invariants.
+self_check: OK (500 сверок окон, 500 сверок КМП, границы и инварианты таблицы)

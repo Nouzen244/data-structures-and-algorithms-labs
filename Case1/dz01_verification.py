@@ -1,15 +1,9 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """ДЗ 1. Верификация ИИ-сгенерированной сортировки.
 
-Каркас взят из стартовой заготовки КИМ-01 (Cases); заполнены только TODO
-в соответствии с методикой верификации по шагам 1–4 (docs/ai-verification.md).
-Исходный файл dz01-ai-code.py оставлен без изменений.
-
-Запуск:
-  python dz01_verification.py --variant 17
-  python dz01_verification.py --variant 17 --target dz01_ai_code_fixed.py
+Проверка обеих версий по шагам 1–4 методики КИМ-01.
+Запуск: python dz01_verification.py --variant 17 --out report
 """
+
 from __future__ import annotations
 
 import argparse
@@ -105,6 +99,8 @@ def run_representative_tests(rng: random.Random, fn=None) -> None:
             print(f"  [{label}] ИСКЛЮЧЕНИЕ: {type(err).__name__}: {err}")
             continue
         violations = check_invariants(snapshot, res)
+        if res is data:
+            violations.append("не создан новый список")
         if data != snapshot:
             violations.append("входной список был изменён на месте")
         if violations:
@@ -131,8 +127,8 @@ def compare_with_reference(rng: random.Random, runs: int = 300, fn=None) -> None
         n = rng.randint(0, 30)
         data = [rng.randint(-10, 10) for _ in range(n)]
         expected = sorted(data)
-        got = fn(data)
-        if got != expected:
+        got = fn(data.copy())
+        if got != expected or check_invariants(data, got):
             mismatches += 1
             if min_counterexample is None or len(data) < len(min_counterexample[0]):
                 min_counterexample = (data, got, expected)
@@ -150,14 +146,16 @@ def compare_with_reference(rng: random.Random, runs: int = 300, fn=None) -> None
 # (методика — docs/reproducibility.md: прогрев, >=5 повторов, медиана)
 # ---------------------------------------------------------------------------
 
-SIZES = [500, 1_000, 2_000, 4_000, 8_000]
+SIZES = [125, 250, 500, 1_000, 2_000, 4_000, 8_000]
 REPEATS = 5
 INPUT_KINDS = ("random", "sorted", "reversed")
 
 
 def make_input(rng: random.Random, n: int, kind: str) -> list[int]:
     """Вход размера n одного из трёх классов: random / sorted / reversed."""
-    a = [rng.randint(-1000, 1000) for _ in range(n)]
+    a = list(range(n))
+    if kind == "random":
+        rng.shuffle(a)
     if kind == "sorted":
         a.sort()
     elif kind == "reversed":
@@ -188,6 +186,7 @@ def run_benchmarks(seed: int, fn=None) -> dict[str, list[tuple[int, float | None
         for n in SIZES:
             data = make_input(rng, n, kind)
             try:
+                assert fn(data.copy()) == sorted(data)
                 t = bench(fn, data)
                 results[kind].append((n, t))
                 print(f"  n={n:>6}  t={t:.6f} c")
@@ -204,27 +203,33 @@ def save_benchmark_plot(
 ) -> None:
     """Строит график сравнения времени работы исходной и исправленной версий."""
     import matplotlib
+
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.5))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.5, 4.2))
 
     for kind, fmt in (("random", "o-"), ("sorted", "s-"), ("reversed", "^-")):
+        label = {
+            "random": "случайный",
+            "sorted": "возрастающий",
+            "reversed": "убывающий",
+        }[kind]
         pts = [(n, t) for n, t in orig_res[kind] if t is not None]
         if pts:
-            ax1.plot([p[0] for p in pts], [p[1] for p in pts], fmt, label=f"{kind} (исходная)")
+            ax1.loglog([p[0] for p in pts], [p[1] for p in pts], fmt, label=label)
         pts_f = [(n, t) for n, t in fixed_res[kind] if t is not None]
         if pts_f:
-            ax2.plot([p[0] for p in pts_f], [p[1] for p in pts_f], fmt, label=f"{kind} (исправленная)")
+            ax2.loglog([p[0] for p in pts_f], [p[1] for p in pts_f], fmt, label=label)
 
-    ax1.set_title("Исходный dz01-ai-code.py (sorted/reversed → RecursionError)")
+    ax1.set_title("Исходная версия")
     ax1.set_xlabel("Размер массива n")
     ax1.set_ylabel("Медианное время, с")
     ax1.grid(True, ls="--", alpha=0.4)
     ax1.legend()
 
-    ax2.set_title("Исправленный dz01_ai_code_fixed.py")
+    ax2.set_title("Исправленная версия")
     ax2.set_xlabel("Размер массива n")
     ax2.set_ylabel("Медианное время, с")
     ax2.grid(True, ls="--", alpha=0.4)
@@ -257,7 +262,9 @@ def self_check() -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--variant", type=int, required=True, help="номер варианта")
-    ap.add_argument("--out", type=Path, default=Path("report"), help="каталог для графиков")
+    ap.add_argument(
+        "--out", type=Path, default=Path("report"), help="каталог для графиков"
+    )
     args = ap.parse_args()
     seed = 30 + args.variant
     random.seed(seed)
@@ -272,7 +279,9 @@ def main() -> None:
 
     fixed_path = Path(__file__).with_name("dz01_ai_code_fixed.py")
     if fixed_path.exists():
-        print("\n================ ПОВТОРНАЯ ВЕРИФИКАЦИЯ dz01_ai_code_fixed.py ================")
+        print(
+            "\n================ ПОВТОРНАЯ ВЕРИФИКАЦИЯ dz01_ai_code_fixed.py ================"
+        )
         fixed_fn = load_quicksort(fixed_path)
         rng_fixed = random.Random(seed)
         run_representative_tests(rng_fixed, fixed_fn)

@@ -2,3 +2,9 @@
 .vscode/
 
 # Сгенерированные данные вариантов — у каждой работы свой .gitignore
+
+__pycache__/
+*.pyc
+data/generated/
+runs/
+.ruff_cache/
